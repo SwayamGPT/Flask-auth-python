@@ -1,15 +1,73 @@
-# React + Vite
+# Flask Auth
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A login system with a Flask API, a React front end and MongoDB. Users can sign up with an email and password or with Google.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Email and password accounts, with passwords hashed by bcrypt
+- Google sign-in (OAuth 2.0)
+- JWT access tokens that expire, and are revoked on logout
+- A protected route and page to show it working
 
-## Expanding the ESLint configuration
+## Requirements
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- Python 3 and Node.js 20.19 or newer
+- MongoDB
+- For Google sign-in, an OAuth client from the Google Cloud Console
+
+## Setup
+
+**Backend**, on http://localhost:5000:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install flask flask-cors pymongo python-dotenv bcrypt pyjwt requests requests-oauthlib
+python flask-auth.py
+```
+
+**Front end**, on http://localhost:5173, in a second terminal:
+
+```bash
+npm install
+npm run dev
+```
+
+The front end's address for the API is set in `src/api.js` and `src/pages/Login.jsx`.
+
+## Configuration
+
+Create a `.env` file in this folder, and don't commit it:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `JWT_SECRET` | `please_change_me` | Signs the tokens. Always set your own long random value |
+| `FLASK_SECRET` | random at each start | Signs the session used during Google sign-in |
+| `JWT_EXP_HOURS` | `1` | How long a token lasts |
+| `MONGO_URI` | `mongodb://localhost:27017` | Database server |
+| `MONGO_DB` | `auth_demo` | Database name |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | none | Needed only for Google sign-in |
+| `GOOGLE_REDIRECT_URI` | `http://localhost:5000/auth/google/callback` | Must also be listed in the Google Cloud Console |
+| `FRONTEND_URL` | `http://localhost:5173` | Where users return after Google sign-in |
+
+## API
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/` | Health check |
+| POST | `/register` | Creates an account from `name`, `email` and `password`, and returns a token |
+| POST | `/login` | Returns a token |
+| GET | `/auth/google` | Starts Google sign-in in the browser |
+| GET | `/auth/google/callback` | Google returns here |
+| POST | `/login/google` | Exchanges a Google authorization code for a token |
+| GET | `/protected` | Needs a token |
+| POST | `/logout` | Needs a token, and revokes it |
+
+Send the token as `Authorization: Bearer <token>`.
+
+## Before using it in production
+
+The code is set up for local development. Turn off Flask's debug mode, remove the `OAUTHLIB_INSECURE_TRANSPORT` line so that Google sign-in requires HTTPS, and change the allowed CORS origin, all in `flask-auth.py`.
 
 ## License
 
